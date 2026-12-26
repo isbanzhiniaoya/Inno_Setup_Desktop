@@ -1,6 +1,7 @@
 # Inno Setup Desktop
 
 [![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+[![Version](https://img.shields.io/badge/version-1.0.1-blue.svg)](versions/v1.0.1/README.md)
 
 **Inno Setup 可视化便携打包工具** —— 不用编辑 `.iss` 脚本，在窗口里填好信息，一键把 Windows 程序封装成安装包。
 
@@ -21,6 +22,7 @@
 - 编辑应用名称、版本号、发布者、版权、启动程序与安装器图标。
 - 选择整个程序目录，自动包含其中全部文件和子目录。
 - 自动排除 Tuanjie/Unity 构建的 `*_BurstDebugInformation_DoNotShip` 调试目录。
+- 支持自定义排除：按文件名、文件夹名、相对路径或通配符（`*`、`**`、`?`）跳过不需要打包的文件；多个规则用分号分隔，可手动填写，也可通过“选择文件…”“选择文件夹…”自动加入。
 - 可选创建桌面快捷方式、安装完成后立即启动、为所有用户安装（需要管理员）。
 - 中文/英文安装向导；支持当前用户免管理员安装。
 - 自动从启动程序提取安装器图标，也可手动选择 `.ico`。
@@ -31,7 +33,12 @@
 
 ## 下载和使用
 
-从本仓库的 **Releases** 下载最新的便携压缩包，解压后双击 `InnoSetupDesktop.exe`。
+可以直接在仓库的 [versions 版本目录](versions/README.md) 中选择需要的版本：
+
+- 当前版本：[v1.0.1](versions/v1.0.1/README.md)，提供可执行文件和便携 ZIP；
+- 历史版本：[v1.0.0](versions/v1.0.0/README.md)，首次公开发布的 MIT 版本。
+
+下载后解压便携 ZIP，或直接运行 `InnoSetupDesktop.exe`。
 
 运行前需要一个可用的 Inno Setup 编译器（推荐 Inno Setup 7.1.1）：
 
@@ -53,7 +60,17 @@ Inno Setup Desktop 会自动查找：
 3. 填写应用名称、版本号、发布者等信息。
 4. 选择安装包输出目录（不能位于程序目录内）。
 5. 按需调整桌面快捷方式、安装后启动、所有用户安装等选项。
-6. 点击绿色的 **一键打包**，完成后按提示打开输出文件夹。
+6. 如有不需要打包的文件或目录，在“自定义排除”里填写，或点“选择文件…”“选择文件夹…”自动填入。
+7. 点击绿色的 **一键打包**，完成后按提示打开输出文件夹。
+
+### 自定义排除
+
+- 多个规则用半角分号 `;` 分隔（也支持全角分号 `；`）；窗口会实时显示“自定义排除了 N 个文件”。
+- 不含反斜杠的规则按名称匹配任意层级的文件或文件夹，例如 `*.pdb`、`Thumbs.db`、`logs`。
+- 含反斜杠的规则相对程序目录匹配，例如 `ENDBird_Data\Managed\System.*.dll`、`data\cache`、`**\*.bak`。
+- `*` 匹配一层内的任意字符，`**` 可跨多层目录，`?` 匹配一个非路径分隔字符；匹配到文件夹时，其中所有文件一并排除。
+- 规则会自动保存到 `settings.ini` 的 `CustomExcludes`；不能使用绝对路径、`..` 或排除启动程序本身。
+- 示例：`*.pdb; logs; *.json; **\app.info; ENDBird_Data\Managed\System.*.dll`
 
 详细中文说明见 [`使用说明.txt`](使用说明.txt)。
 
@@ -91,6 +108,7 @@ inno-setup-desktop/
 ├─ docs/
 │  ├─ icon.png           README 用图标
 │  └─ preview.png        界面截图
+├─ versions/            按版本保存的成品、校验值和版本说明
 ├─ build.ps1           编译脚本
 ├─ 使用说明.txt         面向普通用户的说明
 ├─ LICENSE             MIT + No Capture License (MITNC-1.1)
@@ -116,9 +134,11 @@ InnoSetupDesktop.exe --screenshot 输出.png [--config 配置文件]
 
 ## 已验证
 
-当前 `v1.0.0` 构建（`dist\InnoSetupDesktop.exe`，415,744 字节，SHA-256 `2DAB9D8D94F91AA4010F636B68CBBE2FC31E2599C1268E109739A6D69C11F040`）完成了以下验证：
+当前 `v1.0.1` 构建（`dist\InnoSetupDesktop.exe`，420,864 字节，SHA-256 `9AEAC5789991B9433A7F11E3C0107D8ACCF77A0F1222BFD994210EDC60E697AD`）完成了以下验证：
 
 - 对一份 Tuanjie/Unity x64 程序运行测试载荷打包：安装退出码 0，176/176 个文件 SHA-256 与源文件一致（126,692,967 字节），无缺失、无多余文件，调试目录未安装；卸载退出码 0，安装目录已清理。详见 `verification-report.json`。
+- 自定义排除测试：使用 `*.json; ENDBird_Data\Managed\System.*.dll; MonoBleedingEdge\etc\mono\2.0; **\app.info` 精确排除了 26 个文件，剩余 150/150 个文件安装后 SHA-256 全部一致；被排除的 26 个文件均未出现在安装目录，卸载成功。
+- 非法规则测试：`..\secret`、绝对路径、`ENDBird.exe` 和 `*` 均被拦截并给出中文提示；设置文件能完整保存并重新读取自定义排除。
 - 正式模式编译成功，生成脚本包含 `[Tasks]`、`[Icons]`、`[Run]`，没有测试开关遗留。
 - 中英文路径、中文应用名、版本号修改、管理员安装和关闭快捷方式/启动项等编辑场景均已开发测试。
 - 窗口截图与 `settings.ini` 自动保存、目录文件统计和图标自动提取均正常；`--screenshot` 不会改写用户配置。
@@ -131,7 +151,7 @@ InnoSetupDesktop.exe --screenshot 输出.png [--config 配置文件]
 
 这是对非排除方提供类 MIT 权限（使用、复制、修改、合并、发布、分发、再许可和销售）的**源码可见许可证（Source-Available）**，**不是 OSI 批准的开源许可证**；名称中的 `NC` 是 “No Capture”，不是“非商业”。它排除实施条款所列“获取公共知识后限制公共研究”或“特权式限制前沿模型访问”等行为的特定 AI 机构及相关主体；其他个人、团队和公司仍可正常商用。只要不触发排除条款，使用本项目打包和分发你自己的软件不受限制。
 
-**历史版本说明：** 已经公开发布的 `v1.0.0` 标签最初以 MIT License 发布。此次许可证变更适用于新提交及之后的版本，不能撤销此前已经授予的 MIT 权利；如需新的发布包，应使用新的提交或新版本标签。
+**历史版本说明：** 已经公开发布的 `v1.0.0` 标签最初以 MIT License 发布。许可证变更适用于之后的版本（从 v1.0.1 起），不能撤销此前已经授予的 MIT 权利。历史成品仍保存在 [versions/v1.0.0](versions/v1.0.0/README.md)。
 
 可执行文件的 Windows 版本资源也已写入软件自身版权信息：`CompanyName` 为 `isbanzhiniaoya`，`LegalCopyright` 为 `Copyright (c) 2026 isbanzhiniaoya. Licensed under MITNC-1.1.`；窗口顶部也会显示 `© 2026 isbanzhiniaoya · MITNC-1.1`。
 

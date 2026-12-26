@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
@@ -42,6 +43,7 @@ namespace OneClickPackager
         private CheckBox _launchCheck;
         private CheckBox _adminCheck;
         private CheckBox _excludeCheck;
+        private TextBox _customExcludesBox;
         private Label _outputPreview;
         private Label _summaryLabel;
         private Label _statusLabel;
@@ -60,8 +62,8 @@ namespace OneClickPackager
             _persistSettingsOnClose = persistSettingsOnClose;
             _settings = BuilderSettings.Load(settingsPath);
 
-            Text = "Inno Setup Desktop - 可视化便携打包工具";
-            ClientSize = new Size(920, 716);
+            Text = "Inno Setup Desktop v1.0.1 - 可视化便携打包工具";
+            ClientSize = new Size(920, 746);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
@@ -147,7 +149,7 @@ namespace OneClickPackager
             header.Controls.Add(copyrightBadge);
 
             Label toolBadge = new Label();
-            toolBadge.Text = "Inno Setup 7.1.1 · 绿色便携版";
+            toolBadge.Text = "v1.0.1 · Inno Setup 7.1.1";
             toolBadge.Font = _smallFont;
             toolBadge.ForeColor = Color.FromArgb(208, 224, 240);
             toolBadge.BackColor = Color.Transparent;
@@ -159,7 +161,7 @@ namespace OneClickPackager
 
             _card1 = AddCard("① 程序信息", 20, 76, 880, 226);
             _card2 = AddCard("② 安装包设置", 20, 308, 880, 170);
-            _card3 = AddCard("③ 打包内容", 20, 484, 880, 116);
+            _card3 = AddCard("③ 打包内容", 20, 484, 880, 146);
 
             BuildProgramInfoCard();
             BuildOptionsCard();
@@ -167,7 +169,7 @@ namespace OneClickPackager
 
             _btnBuild = new Button();
             _btnBuild.Text = "一键打包";
-            _btnBuild.Location = new Point(20, 608);
+            _btnBuild.Location = new Point(20, 638);
             _btnBuild.Size = new Size(210, 46);
             _btnBuild.Font = new Font("Microsoft YaHei UI", 13F, FontStyle.Bold, GraphicsUnit.Point);
             _btnBuild.FlatStyle = FlatStyle.Flat;
@@ -181,22 +183,22 @@ namespace OneClickPackager
             _btnBuild.Click += delegate { StartBuild(); };
             Controls.Add(_btnBuild);
 
-            Button openOutput = CreateSecondaryButton("打开输出文件夹", 242, 613, 136, 36);
+            Button openOutput = CreateSecondaryButton("打开输出文件夹", 242, 643, 136, 36);
             openOutput.Click += delegate { OpenOutputFolder(); };
             Controls.Add(openOutput);
 
-            Button viewLog = CreateSecondaryButton("查看打包日志", 388, 613, 122, 36);
+            Button viewLog = CreateSecondaryButton("查看打包日志", 388, 643, 122, 36);
             viewLog.Click += delegate { ViewBuildLog(); };
             Controls.Add(viewLog);
 
-            _btnNewProject = CreateSecondaryButton("新建另一个程序", 730, 613, 170, 36);
+            _btnNewProject = CreateSecondaryButton("新建另一个程序", 730, 643, 170, 36);
             _btnNewProject.Click += delegate { NewProject(); };
             _tips.SetToolTip(_btnNewProject, "清空当前表单，并为另一款程序生成独立的应用 ID");
             Controls.Add(_btnNewProject);
 
             _statusLabel = new Label();
             _statusLabel.Text = "填写或修改信息后，点击“一键打包”。设置会自动记住，下次打开不用重填。";
-            _statusLabel.Location = new Point(20, 660);
+            _statusLabel.Location = new Point(20, 690);
             _statusLabel.Size = new Size(880, 22);
             _statusLabel.Font = _bodyFont;
             _statusLabel.ForeColor = MutedColor;
@@ -207,7 +209,7 @@ namespace OneClickPackager
             Controls.Add(_statusLabel);
 
             _progress = new ProgressBar();
-            _progress.Location = new Point(20, 688);
+            _progress.Location = new Point(20, 718);
             _progress.Size = new Size(880, 14);
             _progress.Minimum = 0;
             _progress.Maximum = 100;
@@ -386,11 +388,24 @@ namespace OneClickPackager
             _excludeCheck = AddCheckBox(_card3, "排除 Tuanjie 调试信息目录（*_BurstDebugInformation_DoNotShip）", 18, 31, 720, true);
             _excludeCheck.CheckedChanged += delegate { UpdateSummary(); };
 
-            _summaryLabel = AddLabel(_card3, "请选择程序目录。", 18, 55, 845, 24);
+            AddLabel(_card3, "自定义排除", 18, 62, 78, 23);
+            _customExcludesBox = AddTextBox(_card3, 100, 58, 500);
+            _customExcludesBox.MaxLength = 4000;
+            _tips.SetToolTip(_customExcludesBox, "可填文件名、文件夹名、相对路径或通配符；多个用分号分隔。\r\n匹配的目录会连同其中所有文件一起排除，例如：*.pdb; logs\\*; temp");
+
+            Button excludeFile = AddSmallButton(_card3, "选择文件…", 610, 57, 110, 27);
+            excludeFile.Click += delegate { BrowseExcludeFiles(); };
+            _tips.SetToolTip(excludeFile, "选择要从安装包中排除的一个或多个文件，自动填入相对路径");
+
+            Button excludeFolder = AddSmallButton(_card3, "选择文件夹…", 728, 57, 136, 27);
+            excludeFolder.Click += delegate { BrowseExcludeFolder(); };
+            _tips.SetToolTip(excludeFolder, "选择要从安装包中排除的子文件夹，其中所有内容都会被排除");
+
+            _summaryLabel = AddLabel(_card3, "请选择程序目录。", 18, 91, 845, 24);
             _summaryLabel.Font = new Font("Microsoft YaHei UI", 9.3F, FontStyle.Bold, GraphicsUnit.Point);
             _summaryLabel.ForeColor = MutedColor;
 
-            AddHint(_card3, "程序目录里的全部文件和子目录都会打进安装包；保存目录不能在程序目录内。", 18, 81, 845, 21);
+            AddHint(_card3, "自定义排除支持文件名、通配符 * / ** / ? 或相对路径，多个用分号分隔，例如：*.pdb; logs\\*; temp。", 18, 117, 845, 21);
         }
 
         private void WireEvents()
@@ -407,6 +422,7 @@ namespace OneClickPackager
                 UpdateSummary();
             };
             _exeBox.Leave += delegate { UpdateSummary(); };
+            _customExcludesBox.TextChanged += delegate { UpdateSummary(); };
         }
 
         private void LoadSettingsToUi()
@@ -423,6 +439,7 @@ namespace OneClickPackager
             _launchCheck.Checked = _settings.LaunchAfterInstall;
             _adminCheck.Checked = _settings.RequireAdmin;
             _excludeCheck.Checked = _settings.ExcludeDoNotShip;
+            _customExcludesBox.Text = _settings.CustomExcludes;
 
             RefreshExeList(_settings.MainExe);
             UpdatePreview();
@@ -576,6 +593,116 @@ namespace OneClickPackager
             }
         }
 
+        private void BrowseExcludeFiles()
+        {
+            if (_busy) { return; }
+            string source = _sourceDirBox.Text.Trim();
+            if (source.Length == 0 || !Directory.Exists(source))
+            {
+                MessageBox.Show(this, "请先在“程序目录”里选择要打包的程序。", "还没有程序目录", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (OpenFileDialog dialog = new OpenFileDialog())
+            {
+                dialog.Title = "选择要从安装包里排除的文件（可多选）";
+                dialog.Filter = "所有文件 (*.*)|*.*";
+                dialog.CheckFileExists = true;
+                dialog.Multiselect = true;
+                dialog.InitialDirectory = Path.GetFullPath(source);
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                List<string> patterns = new List<string>();
+                int skipped = 0;
+                foreach (string file in dialog.FileNames)
+                {
+                    string full = Path.GetFullPath(file);
+                    if (!BuildService.IsSameOrUnder(full, source))
+                    {
+                        skipped++;
+                        continue;
+                    }
+                    patterns.Add(BuildService.MakeRelative(full, source));
+                }
+                AppendExclusionPatterns(patterns);
+                if (skipped > 0)
+                {
+                    MessageBox.Show(this, "有 " + skipped + " 个所选文件不在程序目录内，已忽略。", "部分文件未添加", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
+            }
+        }
+
+        private void BrowseExcludeFolder()
+        {
+            if (_busy) { return; }
+            string source = _sourceDirBox.Text.Trim();
+            if (source.Length == 0 || !Directory.Exists(source))
+            {
+                MessageBox.Show(this, "请先在“程序目录”里选择要打包的程序。", "还没有程序目录", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+            using (FolderBrowserDialog dialog = new FolderBrowserDialog())
+            {
+                dialog.Description = "选择要从安装包中排除的子文件夹";
+                dialog.ShowNewFolderButton = false;
+                dialog.SelectedPath = Path.GetFullPath(source);
+                if (dialog.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+                string selected = Path.GetFullPath(dialog.SelectedPath).TrimEnd('\\', '/');
+                string sourceFull = Path.GetFullPath(source).TrimEnd('\\', '/');
+                if (string.Equals(selected, sourceFull, StringComparison.OrdinalIgnoreCase))
+                {
+                    MessageBox.Show(this, "不能排除整个程序目录（里面包含启动程序）。请选择程序目录里的子文件夹。", "不能排除根目录", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                if (!BuildService.IsSameOrUnder(selected, source))
+                {
+                    MessageBox.Show(this, "只能排除程序目录内的子文件夹。", "文件夹不在程序目录内", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+                AppendExclusionPatterns(new string[] { BuildService.MakeRelative(selected, source) });
+            }
+        }
+
+        private void AppendExclusionPatterns(IEnumerable<string> newPatterns)
+        {
+            List<string> patterns = new List<string>();
+            string existing = _customExcludesBox.Text.Replace('；', ';');
+            foreach (string token in existing.Split(new char[] { ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                string trimmed = token.Trim();
+                if (trimmed.Length > 0)
+                {
+                    patterns.Add(trimmed);
+                }
+            }
+            foreach (string newPattern in newPatterns)
+            {
+                string pattern = newPattern.Trim();
+                if (pattern.Length == 0)
+                {
+                    continue;
+                }
+                bool alreadyPresent = false;
+                foreach (string item in patterns)
+                {
+                    if (string.Equals(item, pattern, StringComparison.OrdinalIgnoreCase))
+                    {
+                        alreadyPresent = true;
+                        break;
+                    }
+                }
+                if (!alreadyPresent)
+                {
+                    patterns.Add(pattern);
+                }
+            }
+            _customExcludesBox.Text = string.Join("; ", patterns.ToArray());
+        }
+
         private static string GetExistingFolder(string requested, string fallback)
         {
             try
@@ -634,10 +761,10 @@ namespace OneClickPackager
             }
             try
             {
-                PayloadSummary summary = BuildService.ScanPayload(source, _excludeCheck.Checked);
+                PayloadSummary summary = BuildService.ScanPayload(source, _excludeCheck.Checked, _customExcludesBox.Text);
                 if (summary.FileCount == 0)
                 {
-                    _summaryLabel.Text = "程序目录里没有可打包的文件。";
+                    _summaryLabel.Text = "没有可打包的文件，请检查自定义排除规则。";
                     _summaryLabel.ForeColor = ErrorColor;
                     return;
                 }
@@ -646,12 +773,16 @@ namespace OneClickPackager
                 {
                     text += string.Format(" 已排除 {0} 个调试目录。", summary.ExcludedDirectories);
                 }
+                if (summary.CustomExcludedFiles > 0)
+                {
+                    text += string.Format(" 自定义排除了 {0} 个文件。", summary.CustomExcludedFiles);
+                }
                 _summaryLabel.Text = text;
                 _summaryLabel.ForeColor = SuccessColor;
             }
             catch (Exception ex)
             {
-                _summaryLabel.Text = "无法读取程序目录：" + ex.Message;
+                _summaryLabel.Text = "无法预览：" + ex.Message;
                 _summaryLabel.ForeColor = ErrorColor;
             }
         }
@@ -673,6 +804,7 @@ namespace OneClickPackager
             current.LaunchAfterInstall = _launchCheck.Checked;
             current.RequireAdmin = _adminCheck.Checked;
             current.ExcludeDoNotShip = _excludeCheck.Checked;
+            current.CustomExcludes = _customExcludesBox.Text.Trim();
             return current;
         }
 
@@ -881,6 +1013,7 @@ namespace OneClickPackager
             blank.LaunchAfterInstall = true;
             blank.RequireAdmin = false;
             blank.ExcludeDoNotShip = true;
+            blank.CustomExcludes = "";
             _settings = blank;
             _lastOutputPath = "";
             LoadSettingsToUi();

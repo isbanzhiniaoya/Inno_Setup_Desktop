@@ -14,3 +14,6 @@ release-artifacts/
 *.log
 *.zip
 *.nupkg
+
+# Release archives inside the public per-version download folders are intentional.
+!versions/**/*.zip

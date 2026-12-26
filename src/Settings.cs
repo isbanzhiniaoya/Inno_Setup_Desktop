@@ -21,6 +21,7 @@ namespace OneClickPackager
         public bool LaunchAfterInstall = true;
         public bool RequireAdmin = false;
         public bool ExcludeDoNotShip = true;
+        public string CustomExcludes = "";
 
         public static BuilderSettings CreateDefault()
         {
@@ -75,6 +76,7 @@ namespace OneClickPackager
                         case "LaunchAfterInstall": settings.LaunchAfterInstall = ParseBool(value, true); break;
                         case "RequireAdmin": settings.RequireAdmin = ParseBool(value, false); break;
                         case "ExcludeDoNotShip": settings.ExcludeDoNotShip = ParseBool(value, true); break;
+                        case "CustomExcludes": settings.CustomExcludes = value; break;
                     }
                 }
             }
@@ -103,7 +105,8 @@ namespace OneClickPackager
                 "DesktopShortcut=" + (DesktopShortcut ? "1" : "0"),
                 "LaunchAfterInstall=" + (LaunchAfterInstall ? "1" : "0"),
                 "RequireAdmin=" + (RequireAdmin ? "1" : "0"),
-                "ExcludeDoNotShip=" + (ExcludeDoNotShip ? "1" : "0")
+                "ExcludeDoNotShip=" + (ExcludeDoNotShip ? "1" : "0"),
+                "CustomExcludes=" + SafeLine(CustomExcludes)
             };
             File.WriteAllLines(path, lines, new UTF8Encoding(false));
         }

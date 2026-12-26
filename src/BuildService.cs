@@ -7,6 +7,7 @@ using System.IO;
 using Microsoft.Win32;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace OneClickPackager
 {
@@ -15,6 +16,7 @@ namespace OneClickPackager
         public int FileCount;
         public long TotalBytes;
         public int ExcludedDirectories;
+        public int CustomExcludedFiles;
     }
 
     public class BuildResult
@@ -43,6 +45,13 @@ namespace OneClickPackager
 
     public static class BuildService
     {
+        private class ExcludeRule
+        {
+            public Regex Pattern;
+            public bool Anchored;
+            public string Original;
+        }
+
         public static string GetOutputBaseName(string appName, string version)
         {
             string app = MakeSafeStem(appName, "MyApp");
@@ -57,6 +66,18 @@ namespace OneClickPackager
 
         public static PayloadSummary ScanPayload(string sourceDir, bool excludeDoNotShip)
         {
+            return ScanPayload(sourceDir, excludeDoNotShip, "");
+        }
+
+        public static PayloadSummary ScanPayload(string sourceDir, bool excludeDoNotShip, string customExcludes)
+        {
+            PayloadSummary summary;
+            CollectIncludedFiles(sourceDir, excludeDoNotShip, customExcludes, out summary);
+            return summary;
+        }
+
+        private static List<FileInfo> CollectIncludedFiles(string sourceDir, bool excludeDoNotShip, string customExcludes, out PayloadSummary summary)
+        {
             if (string.IsNullOrWhiteSpace(sourceDir))
             {
                 throw new ApplicationException("请先选择程序目录。");
@@ -67,29 +88,35 @@ namespace OneClickPackager
             }
 
             DirectoryInfo root = new DirectoryInfo(Path.GetFullPath(sourceDir));
-            PayloadSummary summary = new PayloadSummary();
-            FileInfo[] topFiles = root.GetFiles();
-            foreach (FileInfo file in topFiles)
+            string rootPath = root.FullName.TrimEnd('\\', '/');
+            List<ExcludeRule> rules = ParseExcludeRules(customExcludes);
+            HashSet<string> debugDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            List<FileInfo> included = new List<FileInfo>();
+            summary = new PayloadSummary();
+
+            FileInfo[] allFiles = root.GetFiles("*", SearchOption.AllDirectories);
+            foreach (FileInfo file in allFiles)
             {
+                string relative = file.FullName.Substring(rootPath.Length + 1);
+                if (excludeDoNotShip && HasDoNotShipAncestor(relative, debugDirectories))
+                {
+                    continue;
+                }
+                if (IsCustomExcluded(relative, rules))
+                {
+                    summary.CustomExcludedFiles++;
+                    continue;
+                }
+                included.Add(file);
                 summary.FileCount++;
                 summary.TotalBytes += file.Length;
             }
-            DirectoryInfo[] dirs = root.GetDirectories();
-            foreach (DirectoryInfo dir in dirs)
+            summary.ExcludedDirectories = debugDirectories.Count;
+            included.Sort(delegate(FileInfo a, FileInfo b)
             {
-                if (excludeDoNotShip && IsDoNotShipDirectory(dir.Name))
-                {
-                    summary.ExcludedDirectories++;
-                    continue;
-                }
-                FileInfo[] nested = dir.GetFiles("*", SearchOption.AllDirectories);
-                foreach (FileInfo file in nested)
-                {
-                    summary.FileCount++;
-                    summary.TotalBytes += file.Length;
-                }
-            }
-            return summary;
+                return string.Compare(MakeRelative(a.FullName, rootPath), MakeRelative(b.FullName, rootPath), StringComparison.OrdinalIgnoreCase);
+            });
+            return included;
         }
 
         public static ResolvedInputs ResolveInputs(BuilderSettings settings)
@@ -150,6 +177,21 @@ namespace OneClickPackager
             }
             ValidatePathCharacters("启动程序路径", exeFull);
             string mainRelative = MakeRelative(exeFull, sourceDir);
+            if (!string.IsNullOrEmpty(settings.CustomExcludes) && settings.CustomExcludes.Length > 4000)
+            {
+                throw new ApplicationException("自定义排除内容太长，请控制在 4000 个字符以内。");
+            }
+            List<ExcludeRule> excludeRules = ParseExcludeRules(settings.CustomExcludes);
+            if ((settings.ExcludeDoNotShip && HasDoNotShipAncestor(mainRelative, null)) || IsCustomExcluded(mainRelative, excludeRules))
+            {
+                throw new ApplicationException("启动程序“" + mainRelative + "”被排除规则排除了。不能排除启动程序，请修改自定义排除。");
+            }
+            PayloadSummary scanSummary;
+            List<FileInfo> includedFiles = CollectIncludedFiles(sourceDir, settings.ExcludeDoNotShip, settings.CustomExcludes, out scanSummary);
+            if (includedFiles.Count == 0)
+            {
+                throw new ApplicationException("自定义排除后没有剩余可打包的文件，请放宽排除规则。");
+            }
 
             string outputRaw = CleanValue(settings.OutputDir);
             RequireText("安装包保存目录", outputRaw, 2048, true);
@@ -217,6 +259,10 @@ namespace OneClickPackager
                 log.AppendLine("启动程序：" + inputs.MainExeRelative);
                 log.AppendLine("应用名称：" + CleanValue(settings.AppName));
                 log.AppendLine("版本号：" + CleanValue(settings.AppVersion));
+                if (!string.IsNullOrWhiteSpace(settings.CustomExcludes))
+                {
+                    log.AppendLine("自定义排除：" + CleanValue(settings.CustomExcludes));
+                }
                 log.AppendLine("输出文件：" + inputs.OutputPath);
                 log.AppendLine("");
 
@@ -383,22 +429,18 @@ namespace OneClickPackager
             }
 
             sb.AppendLine("[Files]");
-            DirectoryInfo source = new DirectoryInfo(inputs.SourceDir);
-            List<FileInfo> files = new List<FileInfo>(source.GetFiles());
-            files.Sort(delegate(FileInfo a, FileInfo b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
-            foreach (FileInfo file in files)
+            PayloadSummary includedSummary;
+            List<FileInfo> includedFiles = CollectIncludedFiles(inputs.SourceDir, settings.ExcludeDoNotShip, settings.CustomExcludes, out includedSummary);
+            foreach (FileInfo file in includedFiles)
             {
-                sb.AppendLine("Source: \"" + InnoEscape(file.FullName) + "\"; DestDir: \"{app}\"; Flags: ignoreversion");
-            }
-            List<DirectoryInfo> directories = new List<DirectoryInfo>(source.GetDirectories());
-            directories.Sort(delegate(DirectoryInfo a, DirectoryInfo b) { return string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase); });
-            foreach (DirectoryInfo directory in directories)
-            {
-                if (settings.ExcludeDoNotShip && IsDoNotShipDirectory(directory.Name))
+                string relative = MakeRelative(file.FullName, inputs.SourceDir);
+                string relativeDirectory = Path.GetDirectoryName(relative);
+                string destination = "{app}";
+                if (!string.IsNullOrEmpty(relativeDirectory))
                 {
-                    continue;
+                    destination += "\\" + InnoEscape(relativeDirectory);
                 }
-                sb.AppendLine("Source: \"" + InnoEscape(directory.FullName) + "\\*\"; DestDir: \"{app}\\" + InnoEscape(directory.Name) + "\"; Flags: ignoreversion recursesubdirs createallsubdirs");
+                sb.AppendLine("Source: \"" + InnoEscape(file.FullName) + "\"; DestDir: \"" + destination + "\"; Flags: ignoreversion");
             }
             sb.AppendLine();
 
@@ -619,6 +661,168 @@ namespace OneClickPackager
             return name != null && name.EndsWith("_BurstDebugInformation_DoNotShip", StringComparison.OrdinalIgnoreCase);
         }
 
+        private static bool HasDoNotShipAncestor(string relativePath, HashSet<string> detectedDirectories)
+        {
+            string[] parts = relativePath.Split('\\');
+            string current = "";
+            for (int i = 0; i < parts.Length - 1; i++)
+            {
+                current = current.Length == 0 ? parts[i] : current + "\\" + parts[i];
+                if (IsDoNotShipDirectory(parts[i]))
+                {
+                    if (detectedDirectories != null)
+                    {
+                        detectedDirectories.Add(current);
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private static List<ExcludeRule> ParseExcludeRules(string customExcludes)
+        {
+            List<ExcludeRule> rules = new List<ExcludeRule>();
+            if (string.IsNullOrWhiteSpace(customExcludes))
+            {
+                return rules;
+            }
+
+            string normalized = customExcludes.Replace('；', ';');
+            string[] tokens = normalized.Split(new char[] { ';', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            int index = 0;
+            foreach (string token in tokens)
+            {
+                string raw = token.Trim();
+                if (raw.Length == 0)
+                {
+                    continue;
+                }
+                index++;
+                string pattern = raw.Replace('/', '\\').Trim();
+                while (pattern.StartsWith(".\\", StringComparison.Ordinal))
+                {
+                    pattern = pattern.Substring(2);
+                }
+                pattern = pattern.TrimStart('\\').TrimEnd('\\');
+                if (pattern.Length == 0)
+                {
+                    throw new ApplicationException("自定义排除第 " + index + " 条无效：不能排除整个程序目录。");
+                }
+                if (pattern.IndexOf(':') >= 0 || Path.IsPathRooted(pattern) || pattern.StartsWith("\\\\", StringComparison.Ordinal))
+                {
+                    throw new ApplicationException("自定义排除第 " + index + " 条无效：“" + raw + "”必须是相对于程序目录的路径或名称，不能是绝对路径。");
+                }
+
+                List<string> cleanParts = new List<string>();
+                foreach (string part in pattern.Split('\\'))
+                {
+                    if (part.Length == 0)
+                    {
+                        continue;
+                    }
+                    if (part == "..")
+                    {
+                        throw new ApplicationException("自定义排除第 " + index + " 条无效：不能使用“..”跳出程序目录。");
+                    }
+                    if (part == ".")
+                    {
+                        continue;
+                    }
+                    cleanParts.Add(part);
+                }
+                if (cleanParts.Count == 0)
+                {
+                    throw new ApplicationException("自定义排除第 " + index + " 条无效。");
+                }
+                string cleanPattern = string.Join("\\", cleanParts.ToArray());
+                ExcludeRule rule = new ExcludeRule();
+                rule.Original = raw;
+                rule.Anchored = cleanPattern.IndexOf('\\') >= 0;
+                rule.Pattern = GlobToRegex(cleanPattern);
+                rules.Add(rule);
+            }
+            return rules;
+        }
+
+        private static Regex GlobToRegex(string pattern)
+        {
+            StringBuilder sb = new StringBuilder("^");
+            for (int i = 0; i < pattern.Length; i++)
+            {
+                char c = pattern[i];
+                if (c == '*')
+                {
+                    if (i + 1 < pattern.Length && pattern[i + 1] == '*')
+                    {
+                        if (i + 2 < pattern.Length && pattern[i + 2] == '\\')
+                        {
+                            sb.Append("(?:.*\\\\)?");
+                            i += 2;
+                        }
+                        else
+                        {
+                            sb.Append(".*");
+                            i++;
+                        }
+                    }
+                    else
+                    {
+                        sb.Append("[^\\\\]*");
+                    }
+                }
+                else if (c == '?')
+                {
+                    sb.Append("[^\\\\]");
+                }
+                else
+                {
+                    sb.Append(Regex.Escape(c.ToString()));
+                }
+            }
+            sb.Append("$");
+            return new Regex(sb.ToString(), RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        }
+
+        private static bool IsCustomExcluded(string relativePath, List<ExcludeRule> rules)
+        {
+            if (rules.Count == 0)
+            {
+                return false;
+            }
+            string[] parts = relativePath.Split('\\');
+            foreach (ExcludeRule rule in rules)
+            {
+                if (rule.Anchored)
+                {
+                    if (rule.Pattern.IsMatch(relativePath))
+                    {
+                        return true;
+                    }
+                    string prefix = "";
+                    for (int i = 0; i < parts.Length - 1; i++)
+                    {
+                        prefix = prefix.Length == 0 ? parts[i] : prefix + "\\" + parts[i];
+                        if (rule.Pattern.IsMatch(prefix))
+                        {
+                            return true;
+                        }
+                    }
+                }
+                else
+                {
+                    foreach (string part in parts)
+                    {
+                        if (rule.Pattern.IsMatch(part))
+                        {
+                            return true;
+                        }
+                    }
+                }
+            }
+            return false;
+        }
+
         private static string CleanValue(string value)
         {
             if (value == null)
@@ -730,18 +934,18 @@ namespace OneClickPackager
             return value.Replace("{", "{{").Replace("}", "}}");
         }
 
-        private static string MakeRelative(string fullPath, string root)
+        public static string MakeRelative(string fullPath, string root)
         {
             string trimmedRoot = root.TrimEnd('\\', '/');
             if (fullPath.Length <= trimmedRoot.Length)
             {
-                throw new ApplicationException("启动程序必须位于程序目录内。");
+                throw new ApplicationException("路径不在程序目录内。");
             }
             string relative = fullPath.Substring(trimmedRoot.Length).TrimStart('\\', '/');
             return relative.Replace('/', '\\');
         }
 
-        private static bool IsSameOrUnder(string path, string directory)
+        public static bool IsSameOrUnder(string path, string directory)
         {
             string fullPath = Path.GetFullPath(path).TrimEnd('\\', '/');
             string fullDir = Path.GetFullPath(directory).TrimEnd('\\', '/');
