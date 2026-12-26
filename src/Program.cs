@@ -11,9 +11,9 @@ using System.Windows.Forms;
 [assembly: AssemblyProduct("Inno Setup Desktop")]
 [assembly: AssemblyCompany("isbanzhiniaoya")]
 [assembly: AssemblyCopyright("Copyright (c) 2026 isbanzhiniaoya. Licensed under MITNC-1.1.")]
-[assembly: AssemblyVersion("1.0.1.0")]
-[assembly: AssemblyFileVersion("1.0.1.0")]
-[assembly: AssemblyInformationalVersion("1.0.1")]
+[assembly: AssemblyVersion("1.0.2.0")]
+[assembly: AssemblyFileVersion("1.0.2.0")]
+[assembly: AssemblyInformationalVersion("1.0.2")]
 
 namespace OneClickPackager
 {
@@ -26,6 +26,7 @@ namespace OneClickPackager
             bool payloadTest = false;
             string configPath = null;
             string screenshotPath = null;
+            string dialogScreenshotPath = null;
 
             for (int i = 0; i < args.Length; i++)
             {
@@ -44,6 +45,10 @@ namespace OneClickPackager
                 else if (args[i] == "--screenshot" && i + 1 < args.Length)
                 {
                     screenshotPath = args[++i];
+                }
+                else if (args[i] == "--dialog-screenshot" && i + 1 < args.Length)
+                {
+                    dialogScreenshotPath = args[++i];
                 }
             }
 
@@ -81,6 +86,28 @@ namespace OneClickPackager
                         bitmap.Save(Path.GetFullPath(screenshotPath), ImageFormat.Png);
                     }
                     form.Close();
+                }
+                return 0;
+            }
+
+            if (!string.IsNullOrEmpty(dialogScreenshotPath))
+            {
+                BuilderSettings settings = BuilderSettings.Load(configPath);
+                using (InnoSetupDialog dialog = new InnoSetupDialog(settings, appDir))
+                {
+                    dialog.StartPosition = FormStartPosition.Manual;
+                    dialog.Location = new Point(40, 40);
+                    dialog.Show();
+                    dialog.Refresh();
+                    Application.DoEvents();
+                    Thread.Sleep(500);
+                    Application.DoEvents();
+                    using (Bitmap bitmap = new Bitmap(dialog.Width, dialog.Height))
+                    {
+                        dialog.DrawToBitmap(bitmap, new Rectangle(0, 0, bitmap.Width, bitmap.Height));
+                        bitmap.Save(Path.GetFullPath(dialogScreenshotPath), ImageFormat.Png);
+                    }
+                    dialog.Close();
                 }
                 return 0;
             }

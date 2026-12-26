@@ -49,6 +49,7 @@ namespace OneClickPackager
         private Label _statusLabel;
         private ProgressBar _progress;
         private Button _btnBuild;
+        private Button _btnGetInno;
         private Button _btnNewProject;
 
         private Font _bodyFont;
@@ -62,7 +63,7 @@ namespace OneClickPackager
             _persistSettingsOnClose = persistSettingsOnClose;
             _settings = BuilderSettings.Load(settingsPath);
 
-            Text = "Inno Setup Desktop v1.0.1 - 可视化便携打包工具";
+            Text = "Inno Setup Desktop v1.0.2 - 可视化便携打包工具";
             ClientSize = new Size(920, 746);
             StartPosition = FormStartPosition.CenterScreen;
             FormBorderStyle = FormBorderStyle.FixedSingle;
@@ -149,7 +150,7 @@ namespace OneClickPackager
             header.Controls.Add(copyrightBadge);
 
             Label toolBadge = new Label();
-            toolBadge.Text = "v1.0.1 · Inno Setup 7.1.1";
+            toolBadge.Text = "v1.0.2 · Inno Setup 7.1.1";
             toolBadge.Font = _smallFont;
             toolBadge.ForeColor = Color.FromArgb(208, 224, 240);
             toolBadge.BackColor = Color.Transparent;
@@ -190,6 +191,10 @@ namespace OneClickPackager
             Button viewLog = CreateSecondaryButton("查看打包日志", 388, 643, 122, 36);
             viewLog.Click += delegate { ViewBuildLog(); };
             Controls.Add(viewLog);
+
+            _btnGetInno = CreateSecondaryButton("获取 Inno Setup", 522, 643, 190, 36);
+            _btnGetInno.Click += delegate { ConfigureInnoSetup(); };
+            Controls.Add(_btnGetInno);
 
             _btnNewProject = CreateSecondaryButton("新建另一个程序", 730, 643, 170, 36);
             _btnNewProject.Click += delegate { NewProject(); };
@@ -444,6 +449,7 @@ namespace OneClickPackager
             RefreshExeList(_settings.MainExe);
             UpdatePreview();
             UpdateSummary();
+            RefreshInnoSetupButton();
             this.AcceptButton = _btnBuild;
         }
 
@@ -838,6 +844,7 @@ namespace OneClickPackager
             _card2.Enabled = !busy;
             _card3.Enabled = !busy;
             _btnNewProject.Enabled = !busy;
+            _btnGetInno.Enabled = !busy;
             _btnBuild.Enabled = !busy;
             _btnBuild.Text = busy ? "正在打包…" : "一键打包";
             _btnBuild.BackColor = busy ? Color.FromArgb(137, 164, 155) : AccentColor;
@@ -848,6 +855,61 @@ namespace OneClickPackager
                 _progress.Value = 0;
             }
             UseWaitCursor = busy;
+        }
+
+        private void RefreshInnoSetupButton()
+        {
+            if (_btnGetInno == null) { return; }
+            string path = null;
+            try
+            {
+                path = BuildService.FindIscc(_settings, Application.StartupPath);
+            }
+            catch
+            {
+            }
+            if (!string.IsNullOrEmpty(path) && File.Exists(path))
+            {
+                _btnGetInno.Text = "Inno Setup 已就绪";
+                _btnGetInno.ForeColor = SuccessColor;
+                _tips.SetToolTip(_btnGetInno, "已检测到 Inno Setup：\r\n" + path + "\r\n\r\n点击可查看状态、重新检测或选择本地编译器。");
+            }
+            else
+            {
+                _btnGetInno.Text = "获取 Inno Setup";
+                _btnGetInno.ForeColor = TextColor;
+                _tips.SetToolTip(_btnGetInno, "未检测到 Inno Setup。点击下载官方编译器并校验，或选择本地已有的 ISCC.exe。");
+            }
+        }
+
+        private void ConfigureInnoSetup()
+        {
+            if (_busy) { return; }
+            using (InnoSetupDialog dialog = new InnoSetupDialog(_settings, Application.StartupPath))
+            {
+                DialogResult result = dialog.ShowDialog(this);
+                if (!string.IsNullOrEmpty(dialog.SelectedIsccPath))
+                {
+                    BuilderSettings current = CollectSettings();
+                    current.IsccPath = dialog.SelectedIsccPath;
+                    _settings = current;
+                    try
+                    {
+                        current.Save(_settingsPath);
+                        SetStatus("Inno Setup 已就绪：" + dialog.SelectedIsccPath, SuccessColor);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show(this, "无法保存 Inno Setup 路径设置：" + ex.Message + "\r\n\r\n已应用到本次运行，但下次启动可能需要重新选择。", "保存设置失败", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        SetStatus("Inno Setup 已就绪：" + dialog.SelectedIsccPath, SuccessColor);
+                    }
+                }
+                else if (result == DialogResult.OK && !string.IsNullOrEmpty(dialog.DetectedIsccPath))
+                {
+                    SetStatus("Inno Setup 已就绪：" + dialog.DetectedIsccPath, SuccessColor);
+                }
+            }
+            RefreshInnoSetupButton();
         }
 
         private void StartBuild()
@@ -989,7 +1051,7 @@ namespace OneClickPackager
             }
             DialogResult answer = MessageBox.Show(
                 this,
-                "将清空当前表单，并为另一款程序生成新的应用 ID（避免和 niao 共用卸载信息）。\r\n\r\n是否继续？",
+                "将清空当前表单，并为另一款程序生成新的应用 ID（避免和已有程序共用卸载信息）。\r\n\r\n是否继续？",
                 "新建另一个程序",
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question);

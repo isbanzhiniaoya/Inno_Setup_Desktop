@@ -1,11 +1,11 @@
 ﻿{
     "application":  "Inno Setup Desktop",
-    "application_version":  "1.0.1",
-    "application_sha256":  "9AEAC5789991B9433A7F11E3C0107D8ACCF77A0F1222BFD994210EDC60E697AD",
-    "application_bytes":  420864,
+    "application_version":  "1.0.2",
+    "application_sha256":  "F4EA123FD4134AB40292DCFD74F1E58D88154BFC7CE4A8AF076464D35B11E601",
+    "application_bytes":  437248,
     "icon_sha256":  "CA8043761EAE2FFA88E89CA1AD9C953630AB5D35D91B236B7D03A3C2A4E80195",
-    "tested_at":  "2026-12-26T16:21:15.8699546+08:00",
-    "mode":  "payload-test build (shell integration omitted for isolated automated test)",
+    "tested_at":  "2026-12-26T17:32:41.6890232+08:00",
+    "mode":  "payload-test builds and test-mode self installer (shell integration omitted for isolated automated test)",
     "baseline":  {
                      "expected_files":  176,
                      "installed_payload_files":  176,
@@ -31,8 +31,8 @@
                  },
     "custom_exclusions":  {
                               "patterns":  "*.json; ENDBird_Data\\Managed\\System.*.dll; MonoBleedingEdge\\etc\\mono\\2.0; **\\app.info",
+                              "expected_excluded_files":  26,
                               "expected_included_files":  150,
-                              "custom_excluded_files":  26,
                               "installed_payload_files":  150,
                               "expected_included_bytes":  117209301,
                               "installed_payload_bytes":  117209301,
@@ -54,7 +54,34 @@
                               "uninstall_exit_code":  0,
                               "install_dir_removed_after_uninstall":  true
                           },
+    "bootstrapper":  {
+                         "pinned_innosetup_version":  "7.1.1",
+                         "expected_installer_bytes":  14336568,
+                         "expected_sha256":  "8A5A6711C3766A6E5FB74F280BA0E3551E719CE94538D901FDBD1F8F9920B3F0",
+                         "verified_with_official_installer":  true,
+                         "authenticode_status":  "Valid",
+                         "signer":  "CN=Pyrsys B.V., O=Pyrsys B.V., S=Noord-Holland, C=NL",
+                         "wrong_file_rejected":  true
+                     },
+    "self_installer":  {
+                           "filename":  "InnoSetupDesktop-Setup-1.0.2.exe",
+                           "bytes":  2553901,
+                           "sha256":  "846CDDEA0B3C204E0C94BD5D490EAE254A3FB6C701976931330BDDD776D35B29",
+                           "test_variant_bytes":  2553832,
+                           "test_variant_sha256":  "2C366D275E9CBEC040D316BF68BA3A8F4EE1A7C15C31022E649D3E8629A35D3D",
+                           "install_exit_code":  0,
+                           "uninstall_exit_code":  0,
+                           "payload_files_present":  true,
+                           "installed_exe_sha256":  "F4EA123FD4134AB40292DCFD74F1E58D88154BFC7CE4A8AF076464D35B11E601",
+                           "installed_version":  "1.0.2",
+                           "unwanted_included":  [
+
+                                                 ],
+                           "uninstaller_present":  true,
+                           "install_dir_removed":  true
+                       },
     "validation":  {
+                       "screenshot_preserved_config":  true,
                        "settings_round_trip":  true,
                        "rejected_cases":  [
                                               "..\\secret",
