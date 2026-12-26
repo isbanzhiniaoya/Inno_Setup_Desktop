@@ -7,9 +7,10 @@ using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Inno Setup Desktop - 可视化便携打包工具")]
-[assembly: AssemblyDescription("Inno Setup 可视化便携打包工具")]
+[assembly: AssemblyDescription("Inno Setup 可视化便携打包工具 · MITNC-1.1")]
 [assembly: AssemblyProduct("Inno Setup Desktop")]
-[assembly: AssemblyCompany("")]
+[assembly: AssemblyCompany("isbanzhiniaoya")]
+[assembly: AssemblyCopyright("Copyright (c) 2026 isbanzhiniaoya. Licensed under MITNC-1.1.")]
 [assembly: AssemblyVersion("1.0.0.0")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 

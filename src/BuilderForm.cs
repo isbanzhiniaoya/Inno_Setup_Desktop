@@ -131,9 +131,20 @@ namespace OneClickPackager
             subtitle.BackColor = Color.Transparent;
             subtitle.AutoSize = false;
             subtitle.Location = new Point(26, 43);
-            subtitle.Size = new Size(640, 20);
+            subtitle.Size = new Size(570, 20);
             subtitle.TextAlign = ContentAlignment.MiddleLeft;
             header.Controls.Add(subtitle);
+
+            Label copyrightBadge = new Label();
+            copyrightBadge.Text = "© 2026 isbanzhiniaoya · MITNC-1.1";
+            copyrightBadge.Font = _smallFont;
+            copyrightBadge.ForeColor = Color.FromArgb(180, 204, 227);
+            copyrightBadge.BackColor = Color.Transparent;
+            copyrightBadge.AutoSize = false;
+            copyrightBadge.Location = new Point(604, 43);
+            copyrightBadge.Size = new Size(292, 20);
+            copyrightBadge.TextAlign = ContentAlignment.MiddleRight;
+            header.Controls.Add(copyrightBadge);
 
             Label toolBadge = new Label();
             toolBadge.Text = "Inno Setup 7.1.1 · 绿色便携版";

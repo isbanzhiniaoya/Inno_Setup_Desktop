@@ -116,7 +116,7 @@ InnoSetupDesktop.exe --screenshot 输出.png [--config 配置文件]
 
 ## 已验证
 
-当前 `v1.0.0` 构建（`dist\InnoSetupDesktop.exe`，415,232 字节，SHA-256 `F86C13E68377D9DF2CC5F85751F229A2F4A71F5B6BD764FC5A1D57C51EF8F735`）完成了以下验证：
+当前 `v1.0.0` 构建（`dist\InnoSetupDesktop.exe`，415,744 字节，SHA-256 `2DAB9D8D94F91AA4010F636B68CBBE2FC31E2599C1268E109739A6D69C11F040`）完成了以下验证：
 
 - 对一份 Tuanjie/Unity x64 程序运行测试载荷打包：安装退出码 0，176/176 个文件 SHA-256 与源文件一致（126,692,967 字节），无缺失、无多余文件，调试目录未安装；卸载退出码 0，安装目录已清理。详见 `verification-report.json`。
 - 正式模式编译成功，生成脚本包含 `[Tasks]`、`[Icons]`、`[Run]`，没有测试开关遗留。
@@ -132,6 +132,8 @@ InnoSetupDesktop.exe --screenshot 输出.png [--config 配置文件]
 这是对非排除方提供类 MIT 权限（使用、复制、修改、合并、发布、分发、再许可和销售）的**源码可见许可证（Source-Available）**，**不是 OSI 批准的开源许可证**；名称中的 `NC` 是 “No Capture”，不是“非商业”。它排除实施条款所列“获取公共知识后限制公共研究”或“特权式限制前沿模型访问”等行为的特定 AI 机构及相关主体；其他个人、团队和公司仍可正常商用。只要不触发排除条款，使用本项目打包和分发你自己的软件不受限制。
 
 **历史版本说明：** 已经公开发布的 `v1.0.0` 标签最初以 MIT License 发布。此次许可证变更适用于新提交及之后的版本，不能撤销此前已经授予的 MIT 权利；如需新的发布包，应使用新的提交或新版本标签。
+
+可执行文件的 Windows 版本资源也已写入软件自身版权信息：`CompanyName` 为 `isbanzhiniaoya`，`LegalCopyright` 为 `Copyright (c) 2026 isbanzhiniaoya. Licensed under MITNC-1.1.`；窗口顶部也会显示 `© 2026 isbanzhiniaoya · MITNC-1.1`。
 
 Inno Setup 是 Jordan Russell 和 Martijn Laan 的独立项目，有独立的许可证。当前仓库和 Release 压缩包**不包含** Inno Setup 的二进制文件；请从官方渠道获取并遵守其许可证。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
