@@ -1,0 +1,16 @@
+# Local user settings, test configurations and build output
+settings.ini
+settings.*.ini
+test-*.ini
+local-*.ini
+demo-settings.ini
+_temp/
+dist/_work/
+verify-*/
+verify/
+release-artifacts/
+
+# Logs and packaged artifacts
+*.log
+*.zip
+*.nupkg

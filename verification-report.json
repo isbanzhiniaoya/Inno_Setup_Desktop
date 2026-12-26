@@ -1,0 +1,29 @@
+﻿{
+    "application":  "Inno Setup Desktop",
+    "application_version":  "1.0.0",
+    "application_sha256":  "F86C13E68377D9DF2CC5F85751F229A2F4A71F5B6BD764FC5A1D57C51EF8F735",
+    "application_bytes":  415232,
+    "icon_sha256":  "CA8043761EAE2FFA88E89CA1AD9C953630AB5D35D91B236B7D03A3C2A4E80195",
+    "tested_at":  "2026-12-26T00:11:10.1527424+08:00",
+    "mode":  "payload-test build (shell integration omitted for isolated automated test)",
+    "expected_files":  176,
+    "installed_payload_files":  176,
+    "expected_bytes":  126692967,
+    "installed_payload_bytes":  126692967,
+    "missing":  [
+
+                ],
+    "extra":  [
+
+              ],
+    "mismatched":  [
+
+                   ],
+    "debug_directory_included":  false,
+    "installer_bytes":  36283495,
+    "installer_sha256":  "04FECA82847A1726D3D08BAD3271C2A5B37A16FF10DB61322311475CB1675633",
+    "install_exit_code":  0,
+    "uninstaller_existed":  true,
+    "uninstall_exit_code":  0,
+    "install_dir_removed_after_uninstall":  true
+}
