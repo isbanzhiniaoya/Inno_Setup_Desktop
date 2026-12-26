@@ -1,5 +1,7 @@
 # Inno Setup Desktop
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
 **Inno Setup 可视化便携打包工具** —— 不用编辑 `.iss` 脚本，在窗口里填好信息，一键把 Windows 程序封装成安装包。
 
 *A portable Windows desktop front-end for Inno Setup: edit installer metadata in a simple window and build an installer with one click.*
@@ -10,7 +12,7 @@
 
 ![Inno Setup Desktop 界面预览](docs/preview.png)
 
-> Inno Setup Desktop 是第三方开源桌面前端，不是 Inno Setup 官方产品。打包和生成安装包由用户本机安装的 [Inno Setup](https://jrsoftware.org/inno-setup/) 完成。
+> Inno Setup Desktop 是第三方桌面前端，不是 Inno Setup 官方产品。打包和生成安装包由用户本机安装的 [Inno Setup](https://jrsoftware.org/inno-setup/) 完成。
 
 ## 功能
 
@@ -91,7 +93,7 @@ inno-setup-desktop/
 │  └─ preview.png        界面截图
 ├─ build.ps1           编译脚本
 ├─ 使用说明.txt         面向普通用户的说明
-├─ LICENSE             MIT 许可证
+├─ LICENSE             MIT + No Capture License (MITNC-1.1)
 └─ THIRD_PARTY_NOTICES.md
 ```
 
@@ -125,7 +127,11 @@ InnoSetupDesktop.exe --screenshot 输出.png [--config 配置文件]
 
 ## 许可证
 
-本项目的源代码和发布的可执行文件采用 **MIT License**，见 [LICENSE](LICENSE)。
+本项目的源代码和发布的可执行文件采用 **[MIT + No Capture License (MITNC-1.1)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)**，SPDX 标识为 `LicenseRef-MITNC-1.1`，完整条款见 [LICENSE](LICENSE)。
+
+这是对非排除方提供类 MIT 权限（使用、复制、修改、合并、发布、分发、再许可和销售）的**源码可见许可证（Source-Available）**，**不是 OSI 批准的开源许可证**；名称中的 `NC` 是 “No Capture”，不是“非商业”。它排除实施条款所列“获取公共知识后限制公共研究”或“特权式限制前沿模型访问”等行为的特定 AI 机构及相关主体；其他个人、团队和公司仍可正常商用。只要不触发排除条款，使用本项目打包和分发你自己的软件不受限制。
+
+**历史版本说明：** 已经公开发布的 `v1.0.0` 标签最初以 MIT License 发布。此次许可证变更适用于新提交及之后的版本，不能撤销此前已经授予的 MIT 权利；如需新的发布包，应使用新的提交或新版本标签。
 
 Inno Setup 是 Jordan Russell 和 Martijn Laan 的独立项目，有独立的许可证。当前仓库和 Release 压缩包**不包含** Inno Setup 的二进制文件；请从官方渠道获取并遵守其许可证。详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
 
